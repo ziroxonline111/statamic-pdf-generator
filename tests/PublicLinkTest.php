@@ -101,6 +101,28 @@ class PublicLinkTest extends TestCase
     }
 
     #[Test]
+    public function entries_that_redirect_have_no_public_pdf()
+    {
+        $away = $this->trip(['redirect' => 'https://example.com/elsewhere', 'summary' => 'Only on the redirected entry']);
+        $gone = $this->trip(['redirect' => 404, 'summary' => 'Behind a 404 redirect'], slug: 'gone');
+
+        // Their pages send visitors elsewhere or show the 404 page, and so do their PDF links.
+        $this->get('/trips/lakeland-by-canoe')->assertRedirect('https://example.com/elsewhere');
+        $this->get('/trips/gone')->assertNotFound();
+
+        foreach ([$away, $gone] as $entry) {
+            $this->get($this->link($entry))->assertNotFound();
+            $this->assertSame('', $this->tag('{{ pdf_generator }}', $entry));
+            $this->assertSame('', $this->tag('{{ pdf_generator:url }}', $entry));
+            $this->assertSame('', $this->tag('{{ pdf_generator }}<a href="{{ url }}">PDF</a>{{ /pdf_generator }}', $entry));
+        }
+
+        // Without the redirect, the same entry has its PDF again.
+        tap(Entry::find($gone->id()))->remove('redirect')->save();
+        $this->get($this->link($gone))->assertOk();
+    }
+
+    #[Test]
     public function collections_without_the_public_link_switched_on_have_no_public_pdf()
     {
         $trip = $this->trip();

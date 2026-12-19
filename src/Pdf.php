@@ -118,7 +118,10 @@ class Pdf
         try {
             return $render();
         } finally {
-            Site::setCurrent($previous->handle());
+            // As it was. A site Statamic found from the address of the request is left to be
+            // found that way again, so a long-running process does not keep it for later requests.
+            $byAddress = Site::findByUrl(request()->getUri()) ?? Site::default();
+            Site::setCurrent($byAddress->handle() === $previous->handle() ? null : $previous->handle());
             app()->setLocale($locale);
         }
     }

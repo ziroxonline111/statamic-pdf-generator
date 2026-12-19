@@ -15,10 +15,10 @@ A PDF of a trip, a product sheet, a recipe or an event programme is a common req
 - **Download PDF in the Control Panel.** An action in the entry listing and in the menu on each entry's own page, for the collections you choose. It works for drafts too, for anyone who may view the entry.
 - **Your own templates.** A PDF template is an Antlers view in `resources/views/pdf`, with every field of the entry, the site and your globals, just like a page of your site. Choose the template, the paper size (A4, A5, Letter or Legal) and the orientation per collection and per form.
 - **A good built-in template.** The site name, the title and date, the first image field, a table of the short fields, then the rich text with its headings, lists, tables and images, and page numbers. Bard, Markdown, Grid, Replicator, Group, Table, Assets, select, checkbox and relationship fields are shown as people expect, and empty fields are left out.
-- **A PDF link for visitors.** `{{ pdf_generator }}` gives the PDF link of the current entry, for the collections where you switch on *Public link*. It only works for entries the public can already see. Drafts and unpublished, scheduled, expired, private and password-protected entries are never rendered for visitors.
+- **A PDF link for visitors.** `{{ pdf_generator }}` gives the PDF link of the current entry, for the collections where you switch on *Public link*. It only works for entries the public can already see, on the site they belong to. Drafts and unpublished, scheduled, expired, private and password-protected entries are never rendered for visitors, and neither are entries that redirect elsewhere or to the 404 page.
 - **PDFs of form submissions, attached to the form's emails.** Switch it on per form, and every email the form sends gets a PDF of the submission. If the PDF cannot be made, the email still goes out, without it, and the error is written to your site's log.
 - **Preview.** *Tools → PDF Generator* shows what is set up and opens the PDF of the latest entry or submission, so you can check a template before anyone downloads it.
-- **No remote fetching.** The PDF engine never contacts another host. Images and fonts are read from your site's public folder, and nothing else on the server is opened.
+- **No remote fetching.** The PDF engine never contacts another host, and never opens a network path such as `//server/share`. Images and fonts are read from your site's public folder, and nothing else on the server is opened.
 - **Works on Statamic Core.** No feature needs Pro.
 - **Nothing to install on the server.** The PDFs are made with [dompdf](https://github.com/dompdf/dompdf), which is written in PHP.
 
@@ -39,7 +39,7 @@ composer require karelialabs/statamic-pdf-generator
 ## Setting up
 
 1. Open **Tools → PDF Generator** and click **Settings**.
-2. Under **Entries**, add a collection. Leave **Template** empty for the built-in template, choose the paper and orientation, and switch on **Public link** if visitors may open the PDFs of its published entries.
+2. Under **Entries**, add a collection. Leave **Template** empty for the built-in template, choose the paper and orientation, and switch on **Public link** if visitors may open the PDFs of its published entries. The built-in template shows every field that is not hidden. If entries have fields visitors should not see, give public PDFs your own template.
 3. Under **Form submissions**, add each form whose emails should get a PDF of the submission. The form needs at least one email, set up under **Forms** as usual.
 4. Save. **Download PDF** now shows in the actions of the collection's entries, in the listing and in the **…** menu on each entry's page.
 5. For the public link, add the tag to the template of the entry's page:
@@ -73,9 +73,11 @@ The pair shows nothing for an entry whose PDF visitors may not open. On its own,
 
 - **A PDF is made each time it is asked for.** That takes about half a second for a page or two with images. Visitors can open at most 30 PDFs a minute each, and the PDF links are never stored by Statamic's static cache.
 - **Images on other disks are not embedded**, such as assets on Amazon S3, because the engine only reads files in your public folder. The same goes for Glide addresses. Use `{{ glide:data_url :src="image" width="1200" }}` as the image address to embed a Glide image.
+- **SVG images that refer to other files are not embedded either**, such as an SVG that shows a picture by its path, and neither is an SVG that cannot be read in full. Logos and icons that are complete in themselves work as usual.
+- **Stylesheets that name a network path**, such as `url(//fonts.example.com/…)`, are not used in PDFs. Write a full `https://` address instead; it is skipped like any other remote file, and the rest of the stylesheet applies.
 - **An image is never split across two pages.** A tall image moves to the next page, and the built-in template limits its height.
 - **Files visitors upload with a form are listed by name** in the PDF of the submission. They are not embedded.
-- **Each PDF is made in the site and language of its entry or submission.** This has been tested on a single-site install.
+- **Each PDF is made in the site and language of its entry or submission.** On a multisite install, the PDF link only opens entries of the site the visitor is on, or of another site at the same domain, such as `/fr/` next to `/`. The PDFs themselves have been tested on a single-site install.
 - **Statamic's Control Panel writes two harmless errors to the browser console after a download action**, including its own: it reads the downloaded file as if it were a reply in JSON. The file downloads all the same.
 - **The settings are saved with Statamic's addon settings**, by default in `resources/addons/statamic-pdf-generator.yaml`, so they can go into git with the rest of your site.
 - **Nothing leaves your server.** The addon has no telemetry and never contacts us. The PDF of a submission travels only in the emails the form already sends, through your site's own mail setup. The addon writes to your site's log only when the PDF of a submission cannot be made.

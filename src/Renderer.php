@@ -2,7 +2,6 @@
 
 namespace KareliaLabs\PdfGenerator;
 
-use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Support\Facades\File;
 
@@ -11,14 +10,15 @@ use Illuminate\Support\Facades\File;
  *
  * The engine never contacts another host: remote loading is off, and every
  * address other than data: and file: is refused before anything is opened.
- * Files are read only from public/ and from dompdf's own fonts, and PHP and
- * JavaScript in the HTML never run.
+ * Files are read only from public/ and from dompdf's own fonts, never from a
+ * network path, and PHP and JavaScript in the HTML never run. See LocalFiles
+ * for the files that are refused even there.
  */
 class Renderer
 {
     public function render(string $html, string $paper = 'a4', string $orientation = 'portrait', array $info = []): string
     {
-        $dompdf = new Dompdf($this->options());
+        $dompdf = new Engine($this->options());
         $dompdf->setProtocol('file://');
         $dompdf->setBaseHost('');
         $dompdf->setBasePath(public_path().DIRECTORY_SEPARATOR);
@@ -39,7 +39,7 @@ class Renderer
     {
         $options = new Options;
         $options->setIsRemoteEnabled(false);
-        $options->setAllowedProtocols(self::protocols());
+        $options->setAllowedProtocols(self::protocols($options));
         $options->setIsPhpEnabled(false);
         $options->setIsJavascriptEnabled(false);
         $options->setChroot([public_path()]);
@@ -53,17 +53,16 @@ class Renderer
     }
 
     /**
-     * data: and file: (inside the chroot) are read. The others are listed only
-     * to be refused: dompdf stops with an error on an address whose protocol
-     * it was not told about, so a stylesheet with a web font would break the PDF.
+     * data: and file: (inside the chroot) are read, as LocalFiles allows. The
+     * others are listed only to be refused: dompdf stops with an error on an
+     * address whose protocol it was not told about, so a stylesheet with a web
+     * font would break the PDF.
      */
-    private static function protocols(): array
+    private static function protocols(Options $options): array
     {
         $refuse = ['rules' => [fn () => [false, 'Remote files are never loaded.']]];
 
-        return [
-            'data://' => [],
-            'file://' => [],
+        return LocalFiles::protocols($options) + [
             'http://' => $refuse,
             'https://' => $refuse,
             'ftp://' => $refuse,

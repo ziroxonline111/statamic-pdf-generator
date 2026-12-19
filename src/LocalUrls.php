@@ -2,6 +2,9 @@
 
 namespace KareliaLabs\PdfGenerator;
 
+use DOMAttr;
+use DOMDocument;
+use DOMXPath;
 use Statamic\Facades\Site;
 use Statamic\Facades\URL;
 
@@ -15,6 +18,7 @@ use Statamic\Facades\URL;
  *   /assets/brochure.pdf would be looked up on the server's disk.
  *
  * Addresses on other hosts are left alone, and the engine does not load them.
+ * Network paths, such as //host/share, are taken out of the parsed page.
  */
 class LocalUrls
 {
@@ -45,12 +49,78 @@ class LocalUrls
         ) ?? $html;
     }
 
+    /**
+     * Takes every network path, such as //host/share or \\host\share, out of a parsed
+     * page, before the engine looks any of them up. Links to //host/page become
+     * https://host/page. <base> goes too, as it changes where every address leads.
+     */
+    public static function withoutNetworkPaths(DOMDocument $doc): void
+    {
+        foreach (iterator_to_array($doc->getElementsByTagName('base')) as $base) {
+            $base->parentNode?->removeChild($base);
+        }
+
+        foreach (iterator_to_array((new DOMXPath($doc))->query('//@*') ?: []) as $attribute) {
+            if ($attribute instanceof DOMAttr) {
+                self::attributeWithoutNetworkPaths($attribute);
+            }
+        }
+
+        foreach (iterator_to_array($doc->getElementsByTagName('style')) as $style) {
+            $css = $style->textContent;
+
+            if (($clean = LocalFiles::cssWithoutNetworkPaths($css)) !== $css) {
+                while ($style->firstChild) {
+                    $style->removeChild($style->firstChild);
+                }
+
+                $style->appendChild($doc->createTextNode($clean));
+            }
+        }
+    }
+
+    private static function attributeWithoutNetworkPaths(DOMAttr $attribute): void
+    {
+        $element = $attribute->ownerElement;
+        $name = strtolower(substr((string) strrchr(':'.$attribute->nodeName, ':'), 1));
+        $value = $attribute->value;
+
+        if ($name === 'style') {
+            if ($element && ($clean = LocalFiles::cssWithoutNetworkPaths($value)) !== $value) {
+                $element->setAttribute($attribute->nodeName, $clean);
+            }
+
+            return;
+        }
+
+        // The engine reads background="..." as CSS: background-image: url(...).
+        $network = match ($name) {
+            'src', 'href' => LocalFiles::isNetworkPath($value),
+            'background' => LocalFiles::isNetworkPath($value) || LocalFiles::cssWithoutNetworkPaths("url($value)") !== "url($value)",
+            default => false,
+        };
+
+        if (! $network || ! $element) {
+            return;
+        }
+
+        if ($name === 'href' && strtolower($element->nodeName) === 'a') {
+            $value = ltrim($value);
+            $element->setAttribute($attribute->nodeName, str_starts_with($value, '//') ? 'https:'.$value : '#');
+
+            return;
+        }
+
+        $element->removeAttributeNode($attribute);
+    }
+
     /** The file in public/ that a URL on this site points to, or null. */
     public static function file(string $url): ?string
     {
         $path = self::sitePath($url);
 
-        if ($path === null) {
+        // A network path is never looked up, not even to find out that it is not in public/.
+        if ($path === null || LocalFiles::isNetworkPath(rawurldecode($path))) {
             return null;
         }
 

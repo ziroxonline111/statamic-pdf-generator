@@ -221,8 +221,9 @@ class Fields
             return null;
         }
 
-        // Only web and mail addresses become links; anything else stays text.
-        if (! preg_match('~^(https?://|mailto:|/[^/])~i', $url)) {
+        // Only web and mail addresses become links; anything else stays text,
+        // also a network path such as //host/share or /\host\share.
+        if (! preg_match('~^(https?://|mailto:|/(?![/\\\\]))~i', $url)) {
             return e($url);
         }
 

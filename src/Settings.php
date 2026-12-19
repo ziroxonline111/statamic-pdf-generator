@@ -52,6 +52,7 @@ class Settings
                                             'field' => [
                                                 'type' => 'toggle',
                                                 'display' => __('Public link'),
+                                                'instructions' => __('The built-in template shows every field that is not hidden. If entries have fields visitors should not see, give public PDFs your own template.'),
                                                 'default' => false,
                                                 'width' => 33,
                                             ],
