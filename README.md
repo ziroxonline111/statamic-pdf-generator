@@ -19,12 +19,12 @@ A PDF of a trip, a product sheet, a recipe or an event programme is a common req
 - **PDFs of form submissions, attached to the form's emails.** Switch it on per form, and every email the form sends gets a PDF of the submission. If the PDF cannot be made, the email still goes out, without it, and the error is written to your site's log.
 - **Preview.** *Tools → PDF Generator* shows what is set up and opens the PDF of the latest entry or submission, so you can check a template before anyone downloads it.
 - **No remote fetching.** The PDF engine never contacts another host. Images and fonts are read from your site's public folder, and nothing else on the server is opened.
-- **Works on Statamic Solo.** No feature needs Pro.
+- **Works on Statamic Core.** No feature needs Pro.
 - **Nothing to install on the server.** The PDFs are made with [dompdf](https://github.com/dompdf/dompdf), which is written in PHP.
 
 ## Requirements
 
-- Statamic 6.45 or later, Solo or Pro
+- Statamic 6.45 or later, Core or Pro
 - PHP 8.3 or later, with the `dom` and `mbstring` extensions
 - The `gd` extension for PNG, GIF and WebP images. JPEG images work without it.
 
