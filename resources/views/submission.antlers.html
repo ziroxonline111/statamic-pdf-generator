@@ -1,0 +1,76 @@
+{{#
+    Karelia PDF Generator: the built-in template for form submissions.
+
+    To change it for every form, copy it into your site:
+        php artisan vendor:publish --tag=statamic-pdf-generator-templates
+    and edit resources/views/vendor/statamic-pdf-generator/submission.antlers.html.
+    For one form, save a template in resources/views/pdf/ and choose it in
+    the settings.
+
+    You get the submitted values by their handles, such as {{ name }}, plus
+    {{ form:title }}, {{ date }}, {{ id }} and pdf_fields: every filled-in
+    field, with display, handle, type and html. The html is escaped already.
+
+    The values come from visitors. Write them as {{ name | sanitize }} in
+    your own templates, so nobody can put HTML into your PDFs.
+#}}
+<!doctype html>
+<html lang="{{ site:short_locale }}">
+<head>
+<meta charset="utf-8">
+<title>{{ form:title | sanitize }}</title>
+<style>
+    @page { margin: 20mm 18mm 22mm 18mm; }
+    body { margin: 0; font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; line-height: 1.55; color: #1f2933; }
+
+    .pdf-footer { position: fixed; left: 0; right: 0; bottom: -13mm; height: 8mm; padding-top: 2mm; border-top: 0.6pt solid #d9e2ec; font-size: 7.5pt; color: #7b8794; }
+    .pdf-footer table { width: 100%; border-collapse: collapse; }
+    .pdf-footer td { padding: 0; vertical-align: top; }
+    .pdf-page:after { content: counter(page); }
+    .right { text-align: right; }
+
+    .pdf-masthead { width: 100%; border-collapse: collapse; margin: 0 0 9mm 0; }
+    .pdf-masthead td { padding: 0 0 2.5mm 0; border-bottom: 1.2pt solid #102a43; font-size: 7.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #486581; }
+
+    h1 { margin: 0 0 2mm 0; font-size: 21pt; line-height: 1.2; color: #102a43; }
+    .pdf-meta { margin: 0 0 7mm 0; color: #627d98; }
+
+    .pdf-details { width: 100%; border-collapse: collapse; margin: 0 0 7mm 0; }
+    .pdf-details th { width: 32%; padding: 2.2mm 4mm 2.2mm 0; border-bottom: 0.6pt solid #e4e7eb; text-align: left; vertical-align: top; color: #486581; }
+    .pdf-details td { padding: 2.2mm 0; border-bottom: 0.6pt solid #e4e7eb; vertical-align: top; }
+    .pdf-details p { margin: 0; }
+    .pdf-nested { width: 100%; border-collapse: collapse; }
+    .pdf-nested th, .pdf-nested td { padding: 1mm 2mm 1mm 0; text-align: left; vertical-align: top; }
+
+    .pdf-reference { font-size: 7.5pt; color: #829ab1; }
+</style>
+</head>
+<body>
+    <div class="pdf-footer">
+        <table><tr>
+            <td>{{ site:name | sanitize }} &middot; {{ form:title | sanitize }}</td>
+            <td class="right"><span class="pdf-page"></span></td>
+        </tr></table>
+    </div>
+
+    <table class="pdf-masthead"><tr>
+        <td>{{ site:name | sanitize }}</td>
+        <td class="right">Form submission</td>
+    </tr></table>
+
+    <h1>{{ form:title | sanitize }}</h1>
+    <p class="pdf-meta">Received {{ date format="j F Y, H:i" }}</p>
+
+    {{ if pdf_fields }}
+    <table class="pdf-details">
+        {{ pdf_fields }}
+        <tr><th>{{ display | sanitize }}</th><td>{{ html }}</td></tr>
+        {{ /pdf_fields }}
+    </table>
+    {{ else }}
+    <p>No fields were filled in.</p>
+    {{ /if }}
+
+    <p class="pdf-reference">Reference {{ id | sanitize }}</p>
+</body>
+</html>

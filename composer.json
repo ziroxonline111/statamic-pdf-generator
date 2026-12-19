@@ -1,0 +1,56 @@
+{
+    "name": "karelialabs/statamic-pdf-generator",
+    "description": "PDFs of Statamic entries and form submissions, without code. Download an entry as a PDF in the Control Panel, link to the PDF of a published entry on your site, and attach a PDF of each submission to a form's emails.",
+    "type": "statamic-addon",
+    "license": "proprietary",
+    "keywords": ["statamic", "statamic-addon", "pdf", "pdf generator", "dompdf", "forms", "form submissions", "print", "export"],
+    "homepage": "https://ziroxonline111.github.io/karelia-labs/products/karelia-pdf-generator/",
+    "authors": [
+        {
+            "name": "Karelia Labs",
+            "homepage": "https://ziroxonline111.github.io/karelia-labs/"
+        }
+    ],
+    "support": {
+        "email": "support@karelialabs.com",
+        "docs": "https://ziroxonline111.github.io/karelia-labs/products/karelia-pdf-generator/docs/"
+    },
+    "autoload": {
+        "psr-4": {
+            "KareliaLabs\\PdfGenerator\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "KareliaLabs\\PdfGenerator\\Tests\\": "tests"
+        }
+    },
+    "require": {
+        "php": "^8.3",
+        "statamic/cms": "^6.45",
+        "dompdf/dompdf": "^3.1.6"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.8 || ^11.0",
+        "phpunit/phpunit": "^11.0 || ^12.0",
+        "smalot/pdfparser": "^2.12"
+    },
+    "config": {
+        "allow-plugins": {
+            "pixelfear/composer-dist-plugin": true
+        }
+    },
+    "extra": {
+        "statamic": {
+            "name": "Karelia PDF Generator",
+            "description": "PDFs of entries and form submissions, made from Antlers templates. No code needed."
+        },
+        "laravel": {
+            "providers": [
+                "KareliaLabs\\PdfGenerator\\ServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}

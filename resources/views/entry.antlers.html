@@ -1,0 +1,104 @@
+{{#
+    Karelia PDF Generator: the built-in template for entries.
+
+    To change it for every collection, copy it into your site:
+        php artisan vendor:publish --tag=statamic-pdf-generator-templates
+    and edit resources/views/vendor/statamic-pdf-generator/entry.antlers.html.
+    For one collection, save a template in resources/views/pdf/ and choose it
+    in the settings.
+
+    Besides the entry's own fields, such as {{ title }}, you get:
+        pdf_hero     the first image field
+        pdf_details  short values: text, numbers, dates and choices
+        pdf_blocks   rich text, long text, images, grids and sets
+        pdf_fields   all of them, in the order of the blueprint
+    Each has display, handle, type and html. The html is ready to use.
+
+    The PDF engine reads CSS 2.1 and a little CSS 3: no flexbox or grid.
+    Images and fonts must be files on this site, in its public folder.
+#}}
+<!doctype html>
+<html lang="{{ site:short_locale }}">
+<head>
+<meta charset="utf-8">
+<title>{{ title | sanitize }}</title>
+<style>
+    @page { margin: 20mm 18mm 22mm 18mm; }
+    body { margin: 0; font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; line-height: 1.55; color: #1f2933; }
+
+    .pdf-footer { position: fixed; left: 0; right: 0; bottom: -13mm; height: 8mm; padding-top: 2mm; border-top: 0.6pt solid #d9e2ec; font-size: 7.5pt; color: #7b8794; }
+    .pdf-footer table { width: 100%; border-collapse: collapse; }
+    .pdf-footer td { padding: 0; vertical-align: top; }
+    .pdf-page:after { content: counter(page); }
+    .right { text-align: right; }
+
+    .pdf-masthead { width: 100%; border-collapse: collapse; margin: 0 0 9mm 0; }
+    .pdf-masthead td { padding: 0 0 2.5mm 0; border-bottom: 1.2pt solid #102a43; font-size: 7.5pt; letter-spacing: 0.08em; text-transform: uppercase; color: #486581; }
+
+    h1 { margin: 0 0 2mm 0; font-size: 21pt; line-height: 1.2; color: #102a43; }
+    .pdf-meta { margin: 0 0 6mm 0; color: #627d98; }
+    .pdf-hero { margin: 0 0 7mm 0; text-align: center; }
+    .pdf-hero img { max-height: 95mm; }
+
+    .pdf-details { width: 100%; border-collapse: collapse; margin: 0 0 7mm 0; }
+    .pdf-details th { width: 30%; padding: 1.8mm 4mm 1.8mm 0; border-bottom: 0.6pt solid #e4e7eb; text-align: left; vertical-align: top; color: #486581; }
+    .pdf-details td { padding: 1.8mm 0; border-bottom: 0.6pt solid #e4e7eb; vertical-align: top; }
+
+    .pdf-block { margin: 0 0 6mm 0; }
+    .pdf-label { margin: 0 0 1.5mm 0; font-size: 7.5pt; font-weight: bold; letter-spacing: 0.08em; text-transform: uppercase; color: #829ab1; page-break-after: avoid; }
+
+    h2 { margin: 5mm 0 1.5mm 0; font-size: 13pt; line-height: 1.3; color: #102a43; page-break-after: avoid; }
+    h3 { margin: 4mm 0 1mm 0; font-size: 11pt; line-height: 1.3; color: #102a43; page-break-after: avoid; }
+    p { margin: 0 0 3mm 0; }
+    ul, ol { margin: 0 0 3mm 0; padding-left: 5mm; }
+    li { margin: 0 0 1mm 0; }
+    li p { margin: 0; }
+    img { max-width: 100%; max-height: 110mm; }
+    .pdf-block img { margin: 1mm 0 3mm 0; }
+    blockquote { margin: 0 0 3mm 0; padding: 0 0 0 4mm; border-left: 2pt solid #bcccdc; color: #486581; }
+    pre { margin: 0 0 3mm 0; padding: 3mm; background: #f0f4f8; font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; white-space: pre-wrap; }
+    a { color: #2457a7; text-decoration: none; }
+
+    .pdf-block table { width: 100%; border-collapse: collapse; margin: 0 0 3mm 0; }
+    .pdf-block th, .pdf-block td { padding: 1.5mm 2mm; border: 0.6pt solid #d9e2ec; text-align: left; vertical-align: top; }
+    .pdf-block th { background: #f0f4f8; }
+    .pdf-nested th { width: 30%; }
+    .pdf-set { margin: 0 0 3mm 0; }
+    .pdf-set-title { margin: 0 0 1mm 0; font-weight: bold; }
+    .pdf-file { margin: 0 0 1mm 0; }
+</style>
+</head>
+<body>
+    <div class="pdf-footer">
+        <table><tr>
+            <td>{{ site:name | sanitize }}{{ if permalink }} &middot; {{ permalink | sanitize }}{{ /if }}</td>
+            <td class="right"><span class="pdf-page"></span></td>
+        </tr></table>
+    </div>
+
+    <table class="pdf-masthead"><tr>
+        <td>{{ site:name | sanitize }}</td>
+        <td class="right">{{ collection:title | sanitize }}</td>
+    </tr></table>
+
+    <h1>{{ title | sanitize }}</h1>
+    {{ if date }}<p class="pdf-meta">{{ date format="j F Y" }}</p>{{ /if }}
+
+    {{ pdf_hero }}<div class="pdf-hero">{{ html }}</div>{{ /pdf_hero }}
+
+    {{ if pdf_details }}
+    <table class="pdf-details">
+        {{ pdf_details }}
+        <tr><th>{{ display | sanitize }}</th><td>{{ html }}</td></tr>
+        {{ /pdf_details }}
+    </table>
+    {{ /if }}
+
+    {{ pdf_blocks }}
+    <div class="pdf-block">
+        <p class="pdf-label">{{ display | sanitize }}</p>
+        {{ html }}
+    </div>
+    {{ /pdf_blocks }}
+</body>
+</html>
