@@ -8,6 +8,10 @@ use KareliaLabs\PdfGenerator\Pdf;
 use KareliaLabs\PdfGenerator\Renderer;
 use PHPUnit\Framework\Attributes\Test;
 use Smalot\PdfParser\Parser;
+use Statamic\Facades\Blueprint;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
+use Statamic\Facades\GlobalSet;
 
 /**
  * Entries become PDFs through Antlers templates, and the engine only ever
@@ -197,6 +201,77 @@ class RenderingTest extends TestCase
         $this->assertStringContainsString('/URI (https://example.com/x)', $pdf);
         $this->assertStringNotContainsStringIgnoringCase('file:', $pdf);
         $this->assertStringNotContainsString(str_replace('\\', '/', public_path()), str_replace('\\', '/', $pdf));
+    }
+
+    #[Test]
+    public function the_built_in_template_shows_markdown_replicator_group_table_and_relationship_fields()
+    {
+        Blueprint::make('guide')->setNamespace('collections.guides')->setContents(['tabs' => ['main' => ['sections' => [['fields' => [
+            ['handle' => 'title', 'field' => ['type' => 'text', 'display' => 'Title']],
+            ['handle' => 'notes', 'field' => ['type' => 'markdown', 'display' => 'Notes']],
+            ['handle' => 'stops', 'field' => ['type' => 'replicator', 'display' => 'Stops', 'sets' => ['main' => ['display' => 'Main', 'sets' => [
+                'stop' => ['display' => 'Stop', 'fields' => [['handle' => 'place', 'field' => ['type' => 'text', 'display' => 'Place']]]],
+            ]]]]],
+            ['handle' => 'contact', 'field' => ['type' => 'group', 'display' => 'Contact', 'fields' => [
+                ['handle' => 'phone', 'field' => ['type' => 'text', 'display' => 'Phone']],
+            ]]],
+            ['handle' => 'prices', 'field' => ['type' => 'table', 'display' => 'Prices']],
+            ['handle' => 'trips', 'field' => ['type' => 'entries', 'display' => 'Trips', 'collections' => ['trips']]],
+        ]]]]]])->save();
+        Collection::make('guides')->title('Guides')->routes('/guides/{slug}')->save();
+        $this->settings([['collection' => 'guides']]);
+
+        $trip = $this->trip();
+        $guide = Entry::make()->collection('guides')->blueprint('guide')->slug('packing')->data([
+            'title' => 'Packing for the lakes',
+            'notes' => "**Bring** warm clothes.\n\n- Wool socks\n- A rain jacket",
+            'stops' => [
+                ['id' => 'stop-1', 'type' => 'stop', 'enabled' => true, 'place' => 'Old harbour'],
+                ['id' => 'stop-2', 'type' => 'stop', 'enabled' => true, 'place' => 'Pine island'],
+            ],
+            'contact' => ['phone' => '+46 8 123 456'],
+            'prices' => [['cells' => ['Season', 'Price']], ['cells' => ['Summer', '890 EUR']]],
+            'trips' => [$trip->id()],
+        ]);
+        $guide->save();
+
+        $text = $this->text(Pdf::entry($guide)->content);
+
+        foreach ([
+            'Packing for the lakes', 'Bring warm clothes.', 'Wool socks', 'A rain jacket',
+            'Stop', 'Place Old harbour', 'Place Pine island',
+            'Phone +46 8 123 456',
+            'Season', 'Summer', '890 EUR',
+            'Five days by canoe in the Lakeland',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $text);
+        }
+    }
+
+    #[Test]
+    public function templates_of_the_site_get_the_globals_and_the_site()
+    {
+        $company = GlobalSet::make('company')->title('Company');
+        $company->save();
+        $company->in('default')->data(['phone' => '+46 8 123 456'])->save();
+
+        $this->settings([['collection' => 'trips', 'template' => 'pdf/letterhead']]);
+
+        $text = $this->text(Pdf::entry($this->trip())->content);
+
+        $this->assertStringContainsString('Call +46 8 123 456', $text);
+        $this->assertStringContainsString('Five days by canoe in the Lakeland at '.config('app.url').'/trips/lakeland-by-canoe', $text);
+    }
+
+    #[Test]
+    public function a_glide_image_is_embedded_with_glide_data_url()
+    {
+        $this->settings([['collection' => 'trips', 'template' => 'pdf/glide']]);
+
+        $document = Pdf::entry($this->trip());
+
+        $this->assertStringContainsString('Resized cover', $this->text($document->content));
+        $this->assertSame(1, $this->images($document->content));
     }
 
     private function port(string $address): int
