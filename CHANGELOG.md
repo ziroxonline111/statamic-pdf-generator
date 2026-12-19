@@ -16,6 +16,10 @@
 - A link to `//example.com/page` in a PDF now leads to `https://example.com/page`.
 - Making a PDF no longer leaves Statamic's current site set afterwards, which kept it for later requests in long-running processes such as queue workers.
 
+### Licence and privacy
+
+- The licence agreement (EULA) and the privacy policy are now version 1.1, to describe the changes above. EULA 1.1 applies to this version and later. Read them at https://ziroxonline111.github.io/karelia-labs/products/karelia-pdf-generator/eula/ and https://ziroxonline111.github.io/karelia-labs/products/karelia-pdf-generator/privacy/.
+
 ## 1.0.0 (2026-12-19)
 
 First release.
