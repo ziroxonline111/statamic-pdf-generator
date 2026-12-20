@@ -18,7 +18,7 @@ A PDF of a trip, a product sheet, a recipe or an event programme is a common req
 - **A PDF link for visitors.** `{{ pdf_generator }}` gives the PDF link of the current entry, for the collections where you switch on *Public link*. It only works for entries the public can already see, on the site they belong to. Drafts and unpublished, scheduled, expired, private and password-protected entries are never rendered for visitors, and neither are entries that redirect elsewhere or to the 404 page.
 - **PDFs of form submissions, attached to the form's emails.** Switch it on per form, and every email the form sends gets a PDF of the submission. If the PDF cannot be made, the email still goes out, without it, and the error is written to your site's log.
 - **Preview.** *Tools → PDF Generator* shows what is set up and opens the PDF of the latest entry or submission, so you can check a template before anyone downloads it.
-- **No remote fetching.** The PDF engine never contacts another host, and never opens a network path such as `//server/share`. Images and fonts are read from your site's public folder, and nothing else on the server is opened.
+- **No remote fetching.** The PDF engine never contacts another host, and never opens a network path such as `//server/share`, unless your site itself is stored on that share. Images and fonts are read from your site's public folder, and nothing else on the server is opened.
 - **Works on Statamic Core.** No feature needs Pro.
 - **Nothing to install on the server.** The PDFs are made with [dompdf](https://github.com/dompdf/dompdf), which is written in PHP.
 
